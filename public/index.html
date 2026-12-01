@@ -32,7 +32,7 @@
       {
         "@type": ["WebApplication", "SoftwareApplication"],
         "name": "Agent Budget Sentinel",
-        "softwareVersion": "2.7.0",
+        "softwareVersion": "2.8.0",
         "url": "https://agent-budget-sentinel.nullai.tech/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
@@ -113,7 +113,7 @@
         <img src="/assets/icon.png" alt="Agent Budget Sentinel Shield Logo" class="brand-icon" width="38" height="38">
         <h1 class="brand-title">
           AGENT BUDGET SENTINEL
-          <span class="brand-version">v2.7.0</span>
+          <span class="brand-version">v2.8.0</span>
         </h1>
       </div>
       <div class="header-status">
@@ -223,6 +223,10 @@
           </div>
         </div>
         <div id="runwayBanner" role="status" aria-live="polite" style="margin-top: 0.9rem; font-size: 0.85rem; color: var(--text-dim); border-top: 1px solid var(--border-subtle); padding-top: 0.75rem;">Runway forecast arms when spend velocity is above $0/min.</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.6rem;">
+          <button type="button" class="btn btn-line" id="btnCopyRunway" style="min-height:44px;">Copy Snapshot</button>
+          <button type="button" class="btn btn-line" id="btnDownloadRunway" style="min-height:44px;">Download .md</button>
+        </div>
       </section>
 
       <!-- CARD 2: CIRCUIT CONTROLS & KILL SWITCH -->
@@ -468,6 +472,7 @@
 
   </div>
 
+  <script src="/runway_snapshot.js"></script>
   <script src="/budget_engine.js"></script>
   <script src="/assets/sovereign-upgrade.js" defer></script>
 </body>

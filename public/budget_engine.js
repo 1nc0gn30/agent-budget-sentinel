@@ -1,5 +1,5 @@
 /**
- * AGENT BUDGET SENTINEL v2.7.0 — Live Telemetry & BPE Estimator Engine
+ * AGENT BUDGET SENTINEL v2.8.0 — Live Telemetry & BPE Estimator Engine
  * Zero fabricated spend • Zero obsolete license keys • Zero innerHTML XSS sinks.
  * Engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform.
  */
@@ -256,6 +256,7 @@ function renderStats(data) {
 }
 
 // --- Budget Runway Forecaster (mirrors calculator.forecast_runway) ---
+let lastRunwayInput = null;
 function forecastRunway(spendUsd, maxBudgetUsd, velocityPerMin) {
   const spend = Math.max(0, Number(spendUsd) || 0);
   const ceiling = Math.max(0, Number(maxBudgetUsd) || 0);
@@ -279,6 +280,7 @@ function formatRunway(minutes) {
 }
 
 function renderRunway(data) {
+  lastRunwayInput = data || null;
   const valEl = document.getElementById('runwayVal');
   const bannerEl = document.getElementById('runwayBanner');
   if (!valEl && !bannerEl) return;
@@ -629,3 +631,47 @@ function showToast(msg) {
     setTimeout(() => { toast.style.display = 'none'; }, 280);
   }, 2600);
 }
+
+function buildRunwaySnapshot() {
+  if (typeof RunwaySnapshot === 'undefined' || !lastRunwayInput) return null;
+  const d = lastRunwayInput;
+  const fc = (typeof forecastRunway === 'function')
+    ? forecastRunway(d.current_spend_usd, d.max_budget_usd, d.velocity_usd_per_min)
+    : { verdict: '?', remainingUsd: 0, minutesRemaining: null };
+  const input = {
+    spendUsd: d.current_spend_usd, ceilingUsd: d.max_budget_usd,
+    velocityPerMin: d.velocity_usd_per_min, verdict: fc.verdict,
+    remainingUsd: fc.remainingUsd, minutesRemaining: fc.minutesRemaining,
+    atIso: new Date().toISOString()
+  };
+  if (fc.minutesRemaining != null && isFinite(fc.minutesRemaining)) {
+    input.etaIso = new Date(Date.now() + fc.minutesRemaining * 60000).toISOString();
+  }
+  return RunwaySnapshot.snapshotMarkdown(input);
+}
+
+(function wireRunwayExport() {
+  const copyBtn = document.getElementById('btnCopyRunway');
+  const dlBtn = document.getElementById('btnDownloadRunway');
+  if (copyBtn) copyBtn.addEventListener('click', () => {
+    const md = buildRunwaySnapshot();
+    if (!md) { showToast('Runway data not loaded yet'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(() => showToast('Runway snapshot copied')).catch(() => {});
+    }
+  });
+  if (dlBtn) dlBtn.addEventListener('click', () => {
+    const md = buildRunwaySnapshot();
+    if (!md) { showToast('Runway data not loaded yet'); return; }
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'runway-snapshot.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    showToast('Runway snapshot downloaded');
+  });
+})();
