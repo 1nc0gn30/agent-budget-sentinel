@@ -20,7 +20,7 @@ from .calculator import CostCalculator
 from .net_guard import is_local_origin, validate_upstream_url
 from .storage import BudgetStorage, TransactionRecord
 
-PROXY_VERSION = "2.6.0"
+PROXY_VERSION = "2.7.0"
 
 
 def _is_local_origin(origin: Optional[str]) -> bool:

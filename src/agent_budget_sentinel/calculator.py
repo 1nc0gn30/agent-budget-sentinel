@@ -325,6 +325,45 @@ class CostCalculator:
         return None
 
 
+def forecast_runway(
+    spend_usd: float,
+    max_budget_usd: float,
+    velocity_usd_per_min: float,
+) -> Dict[str, Any]:
+    """Project budget exhaustion from live burn velocity.
+
+    Pure function — no clock reads; callers attach wall-clock time.
+    Returns remaining_usd, minutes_remaining (None when idle with
+    budget left), and a verdict: EXHAUSTED | TRIPS_WITHIN_HOUR |
+    TRIPS_TODAY | HEALTHY | IDLE.
+    """
+    try:
+        spend = max(0.0, float(spend_usd))
+    except (TypeError, ValueError):
+        spend = 0.0
+    try:
+        ceiling = max(0.0, float(max_budget_usd))
+    except (TypeError, ValueError):
+        ceiling = 0.0
+    try:
+        velocity = max(0.0, float(velocity_usd_per_min))
+    except (TypeError, ValueError):
+        velocity = 0.0
+    remaining = max(0.0, ceiling - spend)
+    if remaining <= 0.0:
+        return {"remaining_usd": 0.0, "minutes_remaining": 0.0, "verdict": "EXHAUSTED"}
+    if velocity <= 0.0:
+        return {"remaining_usd": remaining, "minutes_remaining": None, "verdict": "IDLE"}
+    minutes = remaining / velocity
+    if minutes < 60.0:
+        verdict = "TRIPS_WITHIN_HOUR"
+    elif minutes < 1440.0:
+        verdict = "TRIPS_TODAY"
+    else:
+        verdict = "HEALTHY"
+    return {"remaining_usd": remaining, "minutes_remaining": minutes, "verdict": verdict}
+
+
 # Module-level aliases
 get_pricing = CostCalculator.get_pricing
 estimate_text_tokens = CostCalculator.estimate_text_tokens

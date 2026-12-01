@@ -1,5 +1,5 @@
 /**
- * AGENT BUDGET SENTINEL v2.6.0 — Live Telemetry & BPE Estimator Engine
+ * AGENT BUDGET SENTINEL v2.7.0 — Live Telemetry & BPE Estimator Engine
  * Zero fabricated spend • Zero obsolete license keys • Zero innerHTML XSS sinks.
  * Engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform.
  */
@@ -239,6 +239,7 @@ function renderStats(data) {
   }
 
   if (velEl) velEl.textContent = `$${Number(data.velocity_usd_per_min || 0).toFixed(4)}/min`;
+  renderRunway(data);
   if (totalTokensEl) totalTokensEl.textContent = Number(data.total_tokens || 0).toLocaleString();
   if (reqsEl) reqsEl.textContent = Number(data.total_requests || 0).toLocaleString();
   if (blockedEl) blockedEl.textContent = Number(data.blocked_requests || 0).toLocaleString();
@@ -250,6 +251,54 @@ function renderStats(data) {
     } else {
       reasonBanner.style.display = 'none';
       reasonBanner.textContent = '';
+    }
+  }
+}
+
+// --- Budget Runway Forecaster (mirrors calculator.forecast_runway) ---
+function forecastRunway(spendUsd, maxBudgetUsd, velocityPerMin) {
+  const spend = Math.max(0, Number(spendUsd) || 0);
+  const ceiling = Math.max(0, Number(maxBudgetUsd) || 0);
+  const velocity = Math.max(0, Number(velocityPerMin) || 0);
+  const remaining = Math.max(0, ceiling - spend);
+  if (remaining <= 0) return { remainingUsd: 0, minutesRemaining: 0, verdict: 'EXHAUSTED' };
+  if (velocity <= 0) return { remainingUsd: remaining, minutesRemaining: null, verdict: 'IDLE' };
+  const minutes = remaining / velocity;
+  const verdict = minutes < 60 ? 'TRIPS_WITHIN_HOUR' : (minutes < 1440 ? 'TRIPS_TODAY' : 'HEALTHY');
+  return { remainingUsd: remaining, minutesRemaining: minutes, verdict };
+}
+
+function formatRunway(minutes) {
+  if (minutes === null || minutes === undefined) return '—';
+  if (minutes <= 0) return 'spent';
+  if (minutes < 1) return `${Math.max(1, Math.round(minutes * 60))}s`;
+  if (minutes < 60) return `${Math.floor(minutes)}m ${Math.round((minutes % 1) * 60)}s`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ${Math.round(minutes % 60)}m`;
+  const days = Math.floor(minutes / 1440);
+  return `${days}d ${Math.floor((minutes % 1440) / 60)}h`;
+}
+
+function renderRunway(data) {
+  const valEl = document.getElementById('runwayVal');
+  const bannerEl = document.getElementById('runwayBanner');
+  if (!valEl && !bannerEl) return;
+  const fc = forecastRunway(data.current_spend_usd, data.max_budget_usd, data.velocity_usd_per_min);
+  const label = formatRunway(fc.minutesRemaining);
+  if (valEl) {
+    valEl.textContent = label;
+    valEl.style.color = fc.verdict === 'EXHAUSTED' || fc.verdict === 'TRIPS_WITHIN_HOUR'
+      ? 'var(--ruby)' : (fc.verdict === 'IDLE' ? 'var(--text-dim)' : 'var(--gold)');
+  }
+  if (bannerEl) {
+    if (fc.verdict === 'EXHAUSTED') {
+      bannerEl.textContent = 'Budget exhausted — breaker will trip on the next metered call.';
+    } else if (fc.verdict === 'IDLE') {
+      bannerEl.textContent = `No burn right now — $${fc.remainingUsd.toFixed(4)} of headroom intact. Runway forecast arms when velocity rises above $0/min.`;
+    } else {
+      const eta = new Date(Date.now() + fc.minutesRemaining * 60000);
+      const clock = eta.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const pace = fc.verdict === 'TRIPS_WITHIN_HOUR' ? 'within the hour' : (fc.verdict === 'TRIPS_TODAY' ? 'today' : 'more than a day out');
+      bannerEl.textContent = `At current burn, the ceiling trips in ~${label} (≈${clock}) — ${pace}.`;
     }
   }
 }

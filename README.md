@@ -1,4 +1,4 @@
-# Agent Budget Sentinel (`v2.6.0`)
+# Agent Budget Sentinel (`v2.7.0`)
 
 ![Agent Budget Sentinel Banner](public/assets/banner.png)
 
@@ -70,7 +70,7 @@ agent-budget mcp --host 127.0.0.1 --port 8110
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/` | Dual-theme Web Cockpit (supports `?theme=light|dark` and `?embed=1`) |
-| `GET` | `/health`, `/api/health` | Service health, `version` (`2.6.0`), ports, and `breaker_state` |
+| `GET` | `/health`, `/api/health` | Service health, `version` (`2.7.0`), ports, and `breaker_state` |
 | `GET` | `/api/stats` | Hydrated spend, ceiling, velocity, tokens, model breakdown, and 24h histogram |
 | `GET` | `/api/transactions?limit=50` | Recent transactions (`limit` validated `1..500`, `400` on invalid input) |
 | `GET` | `/api/pricing` | Cloud & `$0.00` local sovereign model pricing directory |

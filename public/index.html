@@ -32,7 +32,7 @@
       {
         "@type": ["WebApplication", "SoftwareApplication"],
         "name": "Agent Budget Sentinel",
-        "softwareVersion": "2.6.0",
+        "softwareVersion": "2.7.0",
         "url": "https://agent-budget-sentinel.nullai.tech/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
@@ -113,7 +113,7 @@
         <img src="/assets/icon.png" alt="Agent Budget Sentinel Shield Logo" class="brand-icon" width="38" height="38">
         <h1 class="brand-title">
           AGENT BUDGET SENTINEL
-          <span class="brand-version">v2.6.0</span>
+          <span class="brand-version">v2.7.0</span>
         </h1>
       </div>
       <div class="header-status">
@@ -217,7 +217,12 @@
             <div style="font-size: 0.74rem; color: var(--text-dim); text-transform: uppercase;">Blocked (429)</div>
             <div class="text-mono font-bold" id="blockedRequestsVal" style="color: var(--ruby); font-size: 0.95rem;">0</div>
           </div>
+          <div>
+            <div style="font-size: 0.74rem; color: var(--text-dim); text-transform: uppercase;">Budget Runway</div>
+            <div class="text-mono font-bold" id="runwayVal" style="color: var(--gold); font-size: 0.95rem;">—</div>
+          </div>
         </div>
+        <div id="runwayBanner" role="status" aria-live="polite" style="margin-top: 0.9rem; font-size: 0.85rem; color: var(--text-dim); border-top: 1px solid var(--border-subtle); padding-top: 0.75rem;">Runway forecast arms when spend velocity is above $0/min.</div>
       </section>
 
       <!-- CARD 2: CIRCUIT CONTROLS & KILL SWITCH -->

@@ -25,7 +25,7 @@ from .proxy import BudgetProxyServer
 from .server import BudgetWebServer
 from .storage import BudgetStorage
 
-CLI_VERSION = "2.6.0"
+CLI_VERSION = "2.7.0"
 
 
 def _default_bind_host() -> str:

@@ -114,7 +114,7 @@
         const r = await fetch('/api/health', { cache: 'no-store' });
         if (r.ok) {
           const h = await r.json();
-          healthText = `ONLINE v${h.version || '2.6.0'} · state=${h.breaker_state || 'CLOSED'} · :${h.web_port || 8110}/:${h.proxy_port || 8111}`;
+          healthText = `ONLINE v${h.version || '2.7.0'} · state=${h.breaker_state || 'CLOSED'} · :${h.web_port || 8110}/:${h.proxy_port || 8111}`;
         }
       } catch (_e) {}
       const rtt = (performance.now() - t0).toFixed(2);

@@ -13,7 +13,7 @@ from .proxy import BudgetProxyServer, BudgetProxyHandler
 from .server import BudgetWebServer, WebDeckHandler
 from .mcp_server import handle_jsonrpc_message, run_stdio_mcp
 
-__version__ = "2.6.0"
+__version__ = "2.7.0"
 VERSION = __version__
 __all__ = [
     "__version__",
