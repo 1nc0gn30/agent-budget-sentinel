@@ -19,7 +19,7 @@ from .calculator import CostCalculator
 from .storage import BudgetStorage
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_VERSION = "2.8.0"
+SERVER_VERSION = "2.8.1"
 
 MCP_TOOLS: List[Dict[str, Any]] = [
     {

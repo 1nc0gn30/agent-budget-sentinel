@@ -1,5 +1,5 @@
 /**
- * AGENT BUDGET SENTINEL v2.8.0 — Live Telemetry & BPE Estimator Engine
+ * AGENT BUDGET SENTINEL v2.8.1 — Live Telemetry & BPE Estimator Engine
  * Zero fabricated spend • Zero obsolete license keys • Zero innerHTML XSS sinks.
  * Engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform.
  */
@@ -66,8 +66,10 @@ let currentTransactions = [];
 document.addEventListener('DOMContentLoaded', async () => {
   purgeLegacyLicenseKeys();
   initThemeToggle();
+  applyCalcDeepLink();
   initCalculator();
   initBreakerControls();
+  initCalcShareLink();
   await probeAndConnect();
 });
 
@@ -422,6 +424,45 @@ function initCalculator() {
     }
   });
   recalc();
+}
+
+// --- Shareable Calculator Deep Links (?model=&prompt=&completion=&calls=) ---
+function applyCalcDeepLink() {
+  if (typeof CalcDeepLink === 'undefined') return;
+  let parsed;
+  try {
+    parsed = CalcDeepLink.parseCalcDeepLink(window.location.search);
+  } catch (_e) { return; }
+  if (!parsed) return;
+  const d = CalcDeepLink.DEFAULTS;
+  const modelSelect = document.getElementById('calcModelSelect');
+  const promptInput = document.getElementById('calcPromptTokens');
+  const completionInput = document.getElementById('calcCompletionTokens');
+  const callCountInput = document.getElementById('calcCallCount');
+  if (modelSelect && parsed.model !== d.model) modelSelect.value = parsed.model;
+  if (promptInput && parsed.promptTokens !== d.promptTokens) promptInput.value = String(parsed.promptTokens);
+  if (completionInput && parsed.completionTokens !== d.completionTokens) completionInput.value = String(parsed.completionTokens);
+  if (callCountInput && parsed.callCount !== d.callCount) callCountInput.value = String(parsed.callCount);
+}
+
+function initCalcShareLink() {
+  const btn = document.getElementById('btnCopyCalcLink');
+  if (!btn || typeof CalcDeepLink === 'undefined') return;
+  btn.addEventListener('click', () => {
+    const link = CalcDeepLink.buildCalcDeepLink(window.location.origin, window.location.pathname, {
+      model: document.getElementById('calcModelSelect') ? document.getElementById('calcModelSelect').value : undefined,
+      promptTokens: document.getElementById('calcPromptTokens') ? document.getElementById('calcPromptTokens').value : undefined,
+      completionTokens: document.getElementById('calcCompletionTokens') ? document.getElementById('calcCompletionTokens').value : undefined,
+      callCount: document.getElementById('calcCallCount') ? document.getElementById('calcCallCount').value : undefined
+    });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link)
+        .then(() => showToast('✓ Share link copied'))
+        .catch(() => showToast(link));
+    } else {
+      showToast(link);
+    }
+  });
 }
 
 // --- Circuit Breaker Controls & Live Simulation ---

@@ -32,7 +32,7 @@
       {
         "@type": ["WebApplication", "SoftwareApplication"],
         "name": "Agent Budget Sentinel",
-        "softwareVersion": "2.8.0",
+        "softwareVersion": "2.8.1",
         "url": "https://agent-budget-sentinel.nullai.tech/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
@@ -113,7 +113,7 @@
         <img src="/assets/icon.png" alt="Agent Budget Sentinel Shield Logo" class="brand-icon" width="38" height="38">
         <h1 class="brand-title">
           AGENT BUDGET SENTINEL
-          <span class="brand-version">v2.8.0</span>
+          <span class="brand-version">v2.8.1</span>
         </h1>
       </div>
       <div class="header-status">
@@ -316,6 +316,10 @@
             <div id="calcTotalCost" class="text-mono font-bold" style="color: var(--ruby); font-size: 1.25rem;">$0.0075</div>
           </div>
         </div>
+
+        <button type="button" id="btnCopyCalcLink" class="btn btn-outline" style="width: 100%; justify-content: flex-start; margin-top: 0.75rem;" aria-label="Copy shareable calculator link">
+          <span>⛓ Copy Share Link</span>
+        </button>
       </section>
 
       <!-- CARD 4: LIVE SIMULATION HARNESS -->
@@ -473,6 +477,7 @@
   </div>
 
   <script src="/runway_snapshot.js"></script>
+  <script src="/calc_deeplink.js"></script>
   <script src="/budget_engine.js"></script>
   <script src="/assets/sovereign-upgrade.js" defer></script>
 </body>

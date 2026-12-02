@@ -20,7 +20,7 @@ from .calculator import MODEL_PRICING, CostCalculator
 from .net_guard import is_local_origin
 from .storage import BudgetStorage, TransactionRecord
 
-SERVICE_VERSION = "2.8.0"
+SERVICE_VERSION = "2.8.1"
 _FRAME_ANCESTORS = "frame-ancestors 'self' http://127.0.0.1:3000 http://localhost:3000 http://127.0.0.1:8110"
 
 
