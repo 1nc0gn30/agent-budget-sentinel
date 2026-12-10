@@ -1,16 +1,40 @@
-# Agent Budget Sentinel (`v2.8.1`)
+<div align="center">
+
+# Agent Budget Sentinel
+
+Zero-dependency spending guardrail, real-time token cost circuit breaker, and runaway loop interceptor for AI agents.
+
+![version](https://img.shields.io/badge/version-2.8.1-blue?style=flat-square)
+![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+![python](https://img.shields.io/badge/python-3.10%2B-yellow?style=flat-square)
+![deps](https://img.shields.io/badge/deps-zero-lightgrey?style=flat-square)
+
+</div>
 
 ![Agent Budget Sentinel Banner](public/assets/banner.png)
 
-**Agent Budget Sentinel** (`agent-budget-sentinel`) is a zero-dependency Python 3.10+ spending guardrail, token-cost circuit breaker, SSRF-hardened inline LLM reverse proxy (`127.0.0.1:8111`), live telemetry cockpit (`127.0.0.1:8110`), and stdio JSON-RPC 2.0 MCP server. It intercepts runaway agent loops and enforces hard USD ceilings and per-minute velocity limits with SQLite persistence (`budget.db`).
+**Agent Budget Sentinel** (`agent-budget-sentinel`) is a zero-dependency Python 3.10+ spending guardrail, token-cost circuit breaker, SSRF-hardened inline LLM reverse proxy (`127.0.0.1:8111`), live telemetry cockpit (`127.0.0.1:8110`), and stdio JSON-RPC 2.0 Model Context Protocol server. It intercepts runaway agent loops and enforces hard USD ceilings and per-minute velocity limits with SQLite persistence (`budget.db`).
 
 - **Zoth Studio v2 Route**: `http://127.0.0.1:3000/tools/agent-budget-sentinel`
 - **Repository**: [https://github.com/1nc0gn30/agent-budget-sentinel](https://github.com/1nc0gn30/agent-budget-sentinel)
 - **Loopback Endpoints**: Web Cockpit `http://127.0.0.1:8110` · Inline Breaker Proxy `http://127.0.0.1:8111`
 
----
+| Cockpit `127.0.0.1:8110` | Proxy `127.0.0.1:8111` |
+| :--- | :--- |
+| Dependencies `0 (stdlib only)` | MCP tools `5 (stdio JSON-RPC 2.0)` |
 
-## What It Does & How It Works
+## 30-Second Quickstart
+
+```bash
+# Start Web Cockpit (:8110) and Inline Breaker Proxy (:8111)
+agent-budget serve --host 127.0.0.1 --web-port 8110 --proxy-port 8111 --budget 5.00 --velocity-limit 2.00
+
+# Check live telemetry, then wrap any agent process with a ceiling
+agent-budget --status
+agent-budget run --max-budget 2.50 -- python3 my_agent.py
+```
+
+## What It Does
 
 Autonomous tool-calling loops can burn API budgets rapidly during recursive retries. `agent-budget-sentinel` sits inline between agent runtimes and LLM APIs:
 
@@ -20,50 +44,38 @@ Autonomous tool-calling loops can burn API budgets rapidly during recursive retr
 - **SSRF & Strict CORS Guard (`net_guard.py`)**: Enforces `http`/`https` schemes only on `X-Target-Url`, blocks loopback/RFC1918/IMDS (`169.254.169.254`)/`file://` with `HTTP 403` (opt-in local upstreams via `AGENT_BUDGET_ALLOW_LOCAL_UPSTREAMS=127.0.0.1:11434`), and rejects spoofed loopback origins (`127.0.0.1:8110.evil.com`) with `HTTP 403`.
 - **SQLite Restart Hydration (`BudgetStorage`)**: Persists transactions, ceilings, and events in `budget.db` and hydrates cumulative spend on daemon restart so header telemetry always matches the ledger.
 
-```text
-Agent Process (OPENAI_BASE_URL / ANTHROPIC_BASE_URL -> http://127.0.0.1:8111)
-        │
-        ▼
-BudgetProxyServer (:8111) ──► net_guard (SSRF/CORS) ──► CircuitBreaker (CLOSED / WARN / TRIPPED)
-        │                                                       │
-        ├── Allowed: Forward upstream & stream SSE guillotine   ├── Tripped: Return HTTP 429
-        ▼                                                       ▼
-BudgetStorage (SQLite) ◄──► BudgetWebServer (:8110) + SSE (/api/stream) + Stdio MCP (`agent-budget mcp`)
+```mermaid
+flowchart LR
+    Agent["Agent process<br/>(OPENAI_BASE_URL / ANTHROPIC_BASE_URL → :8111)"] --> Proxy["BudgetProxyServer (:8111)<br/>net_guard (SSRF/CORS)"]
+    Proxy --> Breaker{"CircuitBreaker<br/>CLOSED / WARN / TRIPPED"}
+    Breaker -->|Allowed| Upstream["Forward upstream<br/>SSE guillotine"]
+    Breaker -->|Tripped| Deny["Return HTTP 429"]
+    Proxy --> Storage[("BudgetStorage<br/>(SQLite budget.db)")]
+    Storage <--> Web["BudgetWebServer (:8110)<br/>/api/stream + stdio MCP"]
 ```
 
----
+## CLI Reference
 
-## Quickstart & ZothOS CLI / MCP Commands
-
-```bash
-# Start Web Cockpit (:8110) and Inline Breaker Proxy (:8111)
-agent-budget serve --host 127.0.0.1 --web-port 8110 --proxy-port 8111 --budget 5.00 --velocity-limit 2.00
-
-# Live telemetry & TUI monitor
-agent-budget --status
-agent-budget --json
-agent-budget-sentinel-tui --status
-
-# Update hard ceiling, emergency trip, and reset
-agent-budget set-budget 10.00
-agent-budget trip --reason "Halting runaway subagent"
-agent-budget reset
-
-# Wrap any agent process with OPENAI_BASE_URL / ANTHROPIC_BASE_URL + ceiling
-agent-budget run --max-budget 2.50 -- python3 my_agent.py
-
-# Launch zero-dependency stdio JSON-RPC 2.0 MCP Server
-agent-budget mcp --host 127.0.0.1 --port 8110
-```
+| Command | Purpose |
+| :--- | :--- |
+| `agent-budget serve --host 127.0.0.1 --web-port 8110 --proxy-port 8111 --budget 5.00 --velocity-limit 2.00` | Launch Web Cockpit and Inline Proxy |
+| `agent-budget --status` | Display live budget telemetry |
+| `agent-budget --json` | Output live telemetry in JSON |
+| `agent-budget-sentinel-tui --status` | Live terminal telemetry monitor |
+| `agent-budget set-budget 10.00` | Update hard USD ceiling |
+| `agent-budget trip --reason "Halting runaway subagent"` | Engage emergency HTTP 429 kill switch |
+| `agent-budget reset` | Reset breaker to `CLOSED` |
+| `agent-budget run --max-budget 2.50 -- python3 my_agent.py` | Wrap an agent process with a ceiling |
+| `agent-budget mcp --host 127.0.0.1 --port 8110` | Launch stdio JSON-RPC 2.0 Model Context Protocol server |
+| `python3 server.py --web-port 8110 --proxy-port 8111` | Start daemon without install (`npm start` runs the same) |
 
 ### Exposed MCP Tools (`agent-budget mcp`)
+
 - `budget_circuit_breaker_status`: Inspect live spend/state (`CLOSED | WARN | TRIPPED`) or run `trip` / `reset` / `set-budget`.
 - `budget_set_ceiling`: Update hard USD cap and optional velocity cap.
 - `budget_trip`: Engage immediate HTTP 429 kill switch.
 - `budget_reset`: Restore `CLOSED` state (optionally clearing ledger).
 - `budget_estimate_cost`: Local BPE token & USD cost estimator (zero egress).
-
----
 
 ## REST API Reference (`127.0.0.1:8110`)
 
@@ -80,7 +92,32 @@ agent-budget mcp --host 127.0.0.1 --port 8110
 | `POST` | `/api/reset` | Reset breaker to `CLOSED` (`{"reset_spend": false}`) |
 | `POST` | `/api/simulate`, `/api/simulate_runaway` | Simulate single call or burst loop without external API spend |
 
----
+## Project Structure
+
+<details>
+<summary>Repository layout</summary>
+
+```text
+agent-budget-sentinel/
+├── assets/hero-banner.svg
+├── banner.png
+├── bin/
+│   ├── agent-budget
+│   └── agent-budget-sentinel-tui
+├── electron/main.cjs
+├── prompts/
+├── public/            # Web Cockpit (:8110): index.html, budget_engine.js, style.css
+├── scripts/verify_ui.py
+├── server.py          # Standalone daemon (--web-port 8110 --proxy-port 8111)
+├── src/agent_budget_sentinel/
+│   ├── breaker.py bpe_tokenizer.py calculator.py cli.py mcp_server.py
+│   ├── net_guard.py proxy.py server.py storage.py
+├── tests/             # pytest suite (PYTHONPATH=src)
+├── package.json       # v2.8.1, npm start/serve/test
+└── pyproject.toml
+```
+
+</details>
 
 ## Testing & Verification
 
@@ -89,8 +126,6 @@ PYTHONPATH=src python3 -m pytest -q tests
 agent-budget --help
 agent-budget --json
 ```
-
----
 
 ## Support & License
 
